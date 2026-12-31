@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { hash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname } from "node:path";
@@ -37,6 +37,12 @@ export function createGateway(env = process.env) {
         new URL("./dist" + file, import.meta.url),
       ).catch(() => null);
       if (content) {
+        res.setHeader(
+          "Cache-Control",
+          file.startsWith("/assets/")
+            ? "public, max-age=31536000, immutable"
+            : "no-cache",
+        );
         res.writeHead(200, { "Content-Type": type });
         return res.end(content);
       }
@@ -132,11 +138,7 @@ function bridge(ws, host, port, pin) {
         readyTimeout: 15000,
         keepaliveInterval: 15000,
         hostVerifier: (key) =>
-          "SHA256:" +
-            createHash("sha256")
-              .update(key)
-              .digest("base64")
-              .replace(/=$/, "") ===
+          "SHA256:" + hash("sha256", key, "base64").replace(/=$/, "") ===
           pin.replace(/=$/, ""),
       });
     } catch {

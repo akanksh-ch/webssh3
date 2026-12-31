@@ -32,7 +32,13 @@ import {
   Badge,
   Separator,
 } from "@radix-ui/themes";
-import "@radix-ui/themes/styles.css";
+import "@radix-ui/themes/tokens/colors/sand.css";
+import "@radix-ui/themes/tokens/colors/orange.css";
+import "@radix-ui/themes/tokens/colors/red.css";
+import "@radix-ui/themes/tokens/colors/green.css";
+import "@radix-ui/themes/tokens/base.css";
+import "@radix-ui/themes/components.css";
+import "@radix-ui/themes/utilities.css";
 import "./style.css";
 import { themes } from "./themes.js";
 
@@ -46,6 +52,35 @@ function Brand() {
     </Flex>
   );
 }
+
+function CredentialField({ name, label, icon, children, ...input }) {
+  return (
+    <Box>
+      <Text
+        as="label"
+        htmlFor={name}
+        size="2"
+        weight="medium"
+        mb="2"
+        display="block"
+      >
+        {label}
+      </Text>
+      <TextField.Root
+        size="3"
+        id={name}
+        name={name}
+        placeholder={"Enter " + name}
+        required
+        {...input}
+      >
+        <TextField.Slot>{icon}</TextField.Slot>
+        {children}
+      </TextField.Root>
+    </Box>
+  );
+}
+
 function App() {
   const [config, setConfig] = useState(),
     [error, setError] = useState(""),
@@ -67,31 +102,28 @@ function App() {
     ws.binaryType = "arraybuffer";
     setBusy(true);
     setError("");
-    let connected = false;
+    const queue = [];
+    let closeMessage = "Connection failed. Try again.";
     ws.onopen = () => {
+      ws.onopen = null;
       ws.send(JSON.stringify({ username: name, password: password.value }));
       password.value = "";
     };
     ws.onmessage = ({ data }) => {
-      if (typeof data === "string") {
-        const msg = JSON.parse(data);
-        if (msg.error) setError(msg.error);
-        if (msg.ready) {
-          connected = true;
-          setSession({ ws, name, queue });
-          setShow(false);
-        }
-      } else queue.push(new Uint8Array(data));
+      // Preserve initial SSH output until React mounts the terminal.
+      if (typeof data !== "string") return queue.push(new Uint8Array(data));
+      const msg = JSON.parse(data);
+      if (msg.error) closeMessage = msg.error;
+      if (msg.ready) {
+        closeMessage = "Session ended.";
+        setSession({ ws, name, queue });
+      }
     };
-    const queue = [];
     ws.onclose = () => {
       setBusy(false);
+      setShow(false);
       setSession(null);
-      setError(
-        (old) =>
-          old ||
-          (connected ? "Session ended." : "Connection failed. Try again."),
-      );
+      setError(closeMessage);
     };
   }
   if (session) return <Shell {...session} {...config} />;
@@ -119,70 +151,35 @@ function App() {
               </Text>
             </Flex>
           </Box>
-          <Box>
-            <Text
-              as="label"
-              htmlFor="username"
-              size="2"
-              weight="medium"
-              mb="2"
-              display="block"
-            >
-              Username
-            </Text>
-            <TextField.Root
-              size="3"
-              id="username"
-              name="username"
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck="false"
-              placeholder="Enter username"
-              required
-              readOnly={busy}
-            >
-              <TextField.Slot>
-                <UserRound size={17} />
-              </TextField.Slot>
-            </TextField.Root>
-          </Box>
-          <Box>
-            <Text
-              as="label"
-              htmlFor="password"
-              size="2"
-              weight="medium"
-              mb="2"
-              display="block"
-            >
-              Password
-            </Text>
-            <TextField.Root
-              size="3"
-              id="password"
-              name="password"
-              type={show ? "text" : "password"}
-              autoComplete="current-password"
-              placeholder="Enter password"
-              required
-              readOnly={busy}
-            >
-              <TextField.Slot>
-                <KeyRound size={17} />
-              </TextField.Slot>
-              <TextField.Slot side="right">
-                <IconButton
-                  type="button"
-                  variant="ghost"
-                  color="gray"
-                  aria-label={show ? "Hide password" : "Show password"}
-                  onClick={() => setShow(!show)}
-                >
-                  {show ? <EyeOff size={18} /> : <Eye size={18} />}
-                </IconButton>
-              </TextField.Slot>
-            </TextField.Root>
-          </Box>
+          <CredentialField
+            name="username"
+            label="Username"
+            icon={<UserRound size={17} />}
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck="false"
+            readOnly={busy}
+          />
+          <CredentialField
+            name="password"
+            label="Password"
+            icon={<KeyRound size={17} />}
+            type={show ? "text" : "password"}
+            autoComplete="current-password"
+            readOnly={busy}
+          >
+            <TextField.Slot side="right">
+              <IconButton
+                type="button"
+                variant="ghost"
+                color="gray"
+                aria-label={show ? "Hide password" : "Show password"}
+                onClick={() => setShow(!show)}
+              >
+                {show ? <EyeOff size={18} /> : <Eye size={18} />}
+              </IconButton>
+            </TextField.Slot>
+          </CredentialField>
           {error && (
             <Text role="alert" color="red" size="2">
               {error}
@@ -203,6 +200,8 @@ function App() {
     </main>
   );
 }
+
+const swatches = ["red", "yellow", "green", "cyan", "blue", "magenta"];
 
 function Shell({ ws, name, host, port, queue }) {
   const el = useRef(),
@@ -225,15 +224,16 @@ function Shell({ ws, name, host, port, queue }) {
       /* Keep the session preference. */
     }
   }
+  const [fit] = useState(() => new FitAddon());
   const [size, setSize] = useState(innerWidth < 600 ? 14 : 16);
   useEffect(() => {
-    const term = (terminal.current = new Terminal({
+    const term = new Terminal({
       fontSize: size,
       cursorBlink: true,
       theme: themes[theme],
-    }));
-    const fit = new FitAddon();
-    terminal.current.fit = () => fit.fit();
+    });
+    terminal.current = term;
+
     term.loadAddon(fit);
     term.open(el.current);
     // Measure the terminal grid again after the web font replaces the fallback.
@@ -247,11 +247,12 @@ function Shell({ ws, name, host, port, queue }) {
       })
       .catch(() => console.warn("Using the default terminal font."));
     term.onResize(({ cols, rows }) => ws.send(JSON.stringify({ cols, rows })));
-    term.onData((data) => ws.send(new TextEncoder().encode(data)));
+    const encoder = new TextEncoder();
+    term.onData((data) => ws.send(encoder.encode(data)));
     queue.forEach((data) => term.write(data));
     queue.length = 0;
-    ws.onmessage = (e) => {
-      if (typeof e.data !== "string") term.write(new Uint8Array(e.data));
+    ws.onmessage = ({ data }) => {
+      if (data instanceof ArrayBuffer) term.write(new Uint8Array(data));
     };
     const observer = new ResizeObserver(() => fit.fit());
     observer.observe(el.current);
@@ -260,7 +261,7 @@ function Shell({ ws, name, host, port, queue }) {
       observer.disconnect();
       term.dispose();
     };
-  }, [ws]);
+  }, [ws, fit]);
   return (
     <section style={{ backgroundColor: themes[theme].background }}>
       <header>
@@ -323,14 +324,7 @@ function Shell({ ws, name, host, port, queue }) {
                       className="samples"
                       style={{ background: colors.background }}
                     >
-                      {[
-                        "red",
-                        "yellow",
-                        "green",
-                        "cyan",
-                        "blue",
-                        "magenta",
-                      ].map((key) => (
+                      {swatches.map((key) => (
                         <i key={key} style={{ background: colors[key] }} />
                       ))}
                     </Flex>
@@ -352,7 +346,7 @@ function Shell({ ws, name, host, port, queue }) {
               onValueChange={([n]) => {
                 setSize(n);
                 terminal.current.options.fontSize = n;
-                terminal.current.fit();
+                fit.fit();
               }}
             />
             <Button
