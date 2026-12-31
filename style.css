@@ -1,0 +1,267 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  background: #faf9f5;
+  color: #222124;
+  font:
+    16px Arial,
+    sans-serif;
+}
+main {
+  display: grid;
+  grid-template-columns: 48% 1fr;
+  min-height: 100dvh;
+}
+aside {
+  background: center/cover url(/dusk.webp);
+  padding: clamp(26px, 4vw, 76px);
+}
+strong,
+span,
+button,
+footer,
+nav,
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+strong {
+  font-size: 25px;
+  letter-spacing: -1.1px;
+}
+strong svg {
+  background: #1c191d;
+  color: #ffac69;
+  width: 38px;
+  height: 38px;
+  padding: 6px;
+  border-radius: 10px;
+  stroke-width: 2.5;
+}
+article {
+  display: grid;
+  place-items: center;
+  padding: 50px 8%;
+}
+form {
+  width: min(100%, 410px);
+  min-width: 0;
+}
+small {
+  font: bold 12px monospace;
+  letter-spacing: 2px;
+  color: #aa441d;
+}
+small:before {
+  content: "";
+  display: inline-block;
+  width: 26px;
+  height: 2px;
+  background: #ef743d;
+  vertical-align: middle;
+  margin-right: 10px;
+}
+h1 {
+  font-size: clamp(42px, 4vw, 62px);
+  letter-spacing: -0.055em;
+  margin: 15px 0 8px;
+}
+p,
+footer {
+  color: #676561;
+  line-height: 1.5;
+  margin: 0 0 34px;
+}
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 22px 0 8px;
+}
+span {
+  height: 54px;
+  border-radius: 11px;
+  background: white;
+  border: 1px solid #d9d6d0;
+  margin-top: 8px;
+  padding: 0 15px;
+  color: #77746f;
+  font-weight: 400;
+}
+span:has(output) {
+  background: #f0eee8;
+  border-color: transparent;
+}
+span:focus-within {
+  outline: 2px solid #e97537;
+}
+svg {
+  width: 19px;
+  flex: none;
+}
+input,
+output {
+  min-width: 0;
+  width: 100%;
+  border: none;
+  font: 16px Arial;
+  color: #222124;
+  background: none;
+  outline: none;
+}
+output,
+code {
+  font: 14px monospace;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+button {
+  cursor: pointer;
+  color: inherit;
+  background: none;
+  border: none;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  font: inherit;
+}
+span button {
+  margin-right: -10px;
+}
+.connect {
+  background: #211f22;
+  color: white;
+  width: 100%;
+  border-radius: 11px;
+  margin: 28px 0 18px;
+  font-weight: bold;
+  height: 55px;
+}
+.connect:hover {
+  background: #40383a;
+}
+.connect svg {
+  color: #ffa56c;
+}
+:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+footer {
+  font-size: 13px;
+  justify-content: center;
+  gap: 7px;
+  margin: 0;
+}
+footer svg {
+  width: 15px;
+}
+[role="alert"] {
+  color: #ac3413;
+  margin: 14px 0 0;
+}
+section {
+  height: 100dvh;
+  background: #17171c;
+  color: white;
+  display: flex;
+  flex-direction: column;
+}
+header {
+  border-bottom: 1px solid #39393f;
+  padding: 10px 16px;
+}
+header strong {
+  font-size: 19px;
+}
+header code {
+  margin: auto;
+  color: #ffc194;
+}
+.screen {
+  flex: 1;
+  min-height: 0;
+  padding: 10px;
+}
+nav {
+  justify-content: space-around;
+  gap: 2px;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+nav button {
+  background: #2b2b32;
+  flex: 1;
+}
+dialog {
+  border: 0;
+  border-radius: 18px;
+  padding: 24px;
+  width: min(90%, 370px);
+  overflow-wrap: anywhere;
+}
+dialog::backdrop {
+  background: #0008;
+}
+dialog button:first-child {
+  float: right;
+}
+dialog b {
+  color: #256b45;
+}
+dialog input {
+  display: block;
+  margin: 20px 0;
+  accent-color: #db6029;
+  outline: revert;
+}
+@media (pointer: fine) and (min-width: 800px) {
+  nav {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  main {
+    display: flex;
+    flex-direction: column;
+  }
+  aside {
+    height: 22dvh;
+    min-height: 116px;
+    background-position: center 51%;
+    padding: 18px 22px;
+  }
+  strong {
+    font-size: 20px;
+    gap: 8px;
+  }
+  strong svg {
+    width: 31px;
+    height: 31px;
+  }
+  article {
+    padding: 28px 6%;
+    flex: 1;
+  }
+  h1 {
+    margin: 8px 0;
+  }
+  p {
+    font-size: 14px;
+    margin-bottom: 18px;
+  }
+  label {
+    margin-top: 16px;
+  }
+  span {
+    height: 48px;
+  }
+  .connect {
+    margin: 20px 0 12px;
+  }
+  header strong {
+    font-size: 0;
+  }
+}

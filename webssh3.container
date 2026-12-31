@@ -1,0 +1,16 @@
+[Unit]
+Description=WebSSH3 terminal gateway
+
+[Container]
+Image=localhost/webssh3:latest
+PublishPort=127.0.0.1:8080:8080
+EnvironmentFile=%h/.config/webssh3.env
+ReadOnly=true
+NoNewPrivileges=true
+DropCapability=all
+
+[Service]
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
