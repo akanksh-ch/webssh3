@@ -10,7 +10,7 @@ Copy [the example](../.env.example) to `.env` in the repository root. Docker, Co
 | `ORIGIN` | The exact origin in the browser, such as `http://localhost:8080` or `https://terminal.example.net`. Include a nonstandard port. Omit the path and trailing slash. |
 | `PORT` | Internal HTTP port. Leave it at the default of `8080` for the supplied container examples. |
 
-Keep passwords out of this file. Each user signs in through the browser. The gateway supports password authentication only. It doesn't support private key login or multifactor authentication.
+Keep credentials out of this file. Each user signs in through the browser with a password or an uploaded private SSH key (OpenSSH or PEM, with an optional encryption passphrase). The server must authorize the matching public key. Neither key nor password is saved by WebSSH3. Keyboard-interactive and multifactor authentication are not supported.
 
 ## Verify the host key
 

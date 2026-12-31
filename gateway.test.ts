@@ -8,6 +8,13 @@ import { createGateway } from "./server.ts";
 
 const host = "127.0.0.1";
 const origin = "https://test.invalid";
+const keyPair = ssh2.utils.generateKeyPairSync("ed25519");
+const lockedKey = ssh2.utils.generateKeyPairSync("ed25519", { cipher: "aes256-cbc", passphrase: "test-passphrase", rounds: 16 });
+const allowedKeys = [keyPair.public, lockedKey.public].map((key) => {
+  const parsed = ssh2.utils.parseKey(key);
+  if (parsed instanceof Error || Array.isArray(parsed)) throw new Error("Invalid fixture key");
+  return parsed;
+});
 
 const cleanup: Array<() => void> = [];
 afterEach(() => {
@@ -23,7 +30,13 @@ async function fixture(mismatch = false) {
   const ssh = new ssh2.Server({ hostKeys: [key.private] }, (client) => {
     client.on("error", () => {}); // The host-key rejection ends the handshake.
     client.on("authentication", (ctx) => {
-      if (ctx.method !== "password") return ctx.reject(["password"]);
+      if (ctx.method === "publickey") {
+        const authorized = allowedKeys.find((key) => key.type === ctx.key.algo && key.getPublicSSH().equals(ctx.key.data));
+        if (ctx.username !== "tester" || !authorized) return ctx.reject(["publickey", "password"]);
+        if (!ctx.signature || (ctx.blob && authorized.verify(ctx.blob, ctx.signature) === true)) return ctx.accept();
+        return ctx.reject(["publickey", "password"]);
+      }
+      if (ctx.method !== "password") return ctx.reject(["publickey", "password"]);
       passwords.push(ctx.password);
       if (ctx.username === "tester" && ctx.password === "test-only")
         ctx.accept();
@@ -60,14 +73,14 @@ async function fixture(mismatch = false) {
     host,
   );
   cleanup.push(() => gateway.stop(true));
-  return async function connect(password = "test-only") {
+  return async function connect(credentials: string | { privateKey: string; passphrase?: string } = "test-only") {
     const ws = new WebSocket("ws://" + host + ":" + gateway.port + "/ssh", {
       headers: { Origin: origin },
     });
     ws.binaryType = "arraybuffer";
     cleanup.push(() => ws.close());
     await once(ws, "open");
-    ws.send(JSON.stringify({ username: "tester", password }));
+    ws.send(JSON.stringify({ username: "tester", ...(typeof credentials === "string" ? { password: credentials } : credentials) }));
     const [event] = await once(ws, "message");
     return {
       ws,
@@ -143,4 +156,30 @@ test("bad configuration is visible before sign-in", async () => {
     assert.match(config.error, new RegExp(setting));
     assert(!JSON.stringify(config).includes("replace_me"));
   }
+});
+
+test("private key opens a real authenticated PTY without password", async () => {
+  const connect = await fixture();
+  const { ws, status, passwords } = await connect({ privateKey: keyPair.private });
+  assert.equal(status.ready, true);
+  assert.deepEqual(passwords, []);
+  ws.send(Buffer.from("key-authenticated"));
+  const [echo] = await once(ws, "message");
+  assert.equal(Buffer.from(echo.data).toString(), "key-authenticated");
+});
+test("encrypted private key requires correct passphrase", async () => {
+  const connect = await fixture();
+  assert.match((await connect({ privateKey: lockedKey.private, passphrase: "wrong" })).status.error, /key or passphrase/);
+  assert.equal((await connect({ privateKey: lockedKey.private, passphrase: "test-passphrase" })).status.ready, true);
+});
+test("public key file and unauthorized private key are rejected", async () => {
+  const connect = await fixture();
+  assert.match((await connect({ privateKey: keyPair.public })).status.error, /Invalid private key/);
+  const unrelated = ssh2.utils.generateKeyPairSync("ed25519");
+  assert.match((await connect({ privateKey: unrelated.private })).status.error, /SSH key authentication failed/);
+});
+test("host key mismatch blocks key authentication", async () => {
+  const connect = await fixture(true);
+  const { status } = await connect({ privateKey: keyPair.private });
+  assert.match(status.error, /host key/);
 });

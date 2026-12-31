@@ -16,11 +16,11 @@ The terminal uses [JetBrains Mono Nerd Font Mono](https://github.com/ryanoasis/n
 
 ## Demo
 
-![WebSSH3 signs in, runs uname and uptime, then opens the session menu to adjust text size](docs/demo.gif)
+![WebSSH3 connects with an uploaded SSH private key, runs a command, and changes the terminal theme](docs/demo.gif)
 
-This recording uses a temporary SSH server on loopback. Its test shell runs `uname -sr` and `uptime -p`. You can run the [integration tests](docs/bun.md) without an SSH account.
+This recording uses a temporary SSH server on loopback with a verified public-key signature and a real local Bash shell. It runs `uname -sr` and `uptime -p`. You can run the [integration tests](docs/bun.md) without an SSH account.
 
-You set the address and pin its host key when you deploy. Users sign in with their SSH username and password. The gateway checks the host key before it sends the password to the server.
+You set the address and pin its host key when you deploy. Users sign in with their SSH username and either a password or an SSH private key file. Select **SSH key pair**, choose your private OpenSSH or PEM key (not its .pub file), and enter the key passphrase if it is encrypted. The corresponding public key must be authorized on the SSH server. Credentials are not saved. The gateway verifies the pinned server host key before authentication.
 
 ## Terminal themes
 
@@ -40,9 +40,13 @@ The palette sets the foreground, background, cursor, selection and 16 ANSI color
 
 ## On a phone
 
-| Sign in | Run a command | Choose a theme |
-| :---: | :---: | :---: |
-| ![Mobile sign-in form](docs/login.png) | ![Terminal with shortcut keys](docs/terminal.png) | ![Session menu with theme swatches and text size slider](docs/menu.png) |
+| Password sign-in | Key-file sign-in | Terminal | Session menu |
+| :---: | :---: | :---: | :---: |
+| ![Mobile password sign-in](docs/login.png) | ![Mobile key-file sign-in](docs/key-login.png) | ![Terminal with shortcut keys](docs/terminal.png) | ![Session menu](docs/menu.png) |
+
+Desktop key-file sign-in:
+
+![Desktop login with SSH key pair selected](docs/desktop-key-login.png)
 
 Tap the terminal to bring up the keyboard. The shortcut row puts <kbd>Esc</kbd>, <kbd>Tab</kbd>, <kbd>Ctrl C</kbd> and the arrow keys within reach. Open the top-right menu to check the connection, adjust the text size between 12 and 24 px or disconnect. Close the menu to return to the same shell.
 
@@ -50,7 +54,7 @@ Refreshing the page ends the SSH session. Start `tmux` on the server if you want
 
 ## Quick start
 
-You'll need Git, Docker and an SSH server that accepts password logins.
+You'll need Git, Docker and an SSH server that accepts password or public-key logins.
 
 ```sh
 git clone https://github.com/akanksh-ch/webssh3.git
@@ -70,7 +74,7 @@ Open [localhost:8080](http://localhost:8080) on the same computer. Sign in with 
 Prefer Compose? With the same `.env`, run `docker compose up -d --build` instead of the two Docker commands above.
 
 > [!IMPORTANT]
-> The gateway handles passwords and terminal traffic. Host it on a machine you trust. For access from another device, use [HTTPS over a private network or VPN](docs/https.md).
+> The gateway handles passwords, private keys, passphrases and terminal traffic. Host it on a machine you trust. For access from another device, use [HTTPS over a private network or VPN](docs/https.md).
 
 ## Hosting guides
 

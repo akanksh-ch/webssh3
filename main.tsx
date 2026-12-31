@@ -112,6 +112,7 @@ function App() {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [show, setShow] = useState(false),
+    [method, setMethod] = useState<"password" | "key">("password"),
     [session, setSession] = useState<Session | null>(null);
   useEffect(() => {
     fetch("/config", { signal: AbortSignal.timeout(10000) })
@@ -128,26 +129,41 @@ function App() {
     (config && config.origin !== location.origin
       ? "This address does not match ORIGIN. Check the gateway configuration."
       : undefined);
-  function connect(e: SubmitEvent<HTMLFormElement>) {
+  async function connect(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy || setupError || !host) return;
-    const username = e.currentTarget.elements.namedItem(
-      "username",
-    ) as HTMLInputElement;
-    const password = e.currentTarget.elements.namedItem(
-      "password",
-    ) as HTMLInputElement;
-    const name = username.value;
-    const ws = new WebSocket("/ssh");
-    ws.binaryType = "arraybuffer";
+    const form = e.currentTarget;
+    const data = new FormData(form);
+    const name = String(data.get("username") ?? "");
     setBusy(true);
     setError("");
+    let credentials: { username: string; password?: string; privateKey?: string; passphrase?: string } | undefined;
+    try {
+      if (method === "key") {
+        const file = data.get("privateKey");
+        if (!(file instanceof File) || !file.size || file.size > 64 * 1024)
+          throw new Error("Select an SSH private key (up to 64 KB).");
+        credentials = { username: name, privateKey: await file.text(), passphrase: String(data.get("passphrase") ?? "") };
+      } else {
+        credentials = { username: name, password: String(data.get("password") ?? "") };
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not read the private key.");
+      setBusy(false);
+      return;
+    }
+    const ws = new WebSocket("/ssh");
+    ws.binaryType = "arraybuffer";
     const queue: Uint8Array[] = [];
     let closeMessage = "Connection failed. Try again.";
     ws.onopen = () => {
       ws.onopen = null;
-      ws.send(JSON.stringify({ username: name, password: password.value }));
-      password.value = "";
+      ws.send(JSON.stringify(credentials));
+      credentials = undefined;
+      for (const field of ["password", "privateKey", "passphrase"]) {
+        const input = form.elements.namedItem(field) as HTMLInputElement | null;
+        if (input) input.value = "";
+      }
     };
     ws.onmessage = ({ data }) => {
       // Preserve initial SSH output until React mounts the terminal.
@@ -160,6 +176,7 @@ function App() {
       }
     };
     ws.onclose = () => {
+      credentials = undefined;
       setBusy(false);
       setShow(false);
       setSession(null);
@@ -200,7 +217,20 @@ function App() {
             spellCheck="false"
             readOnly={busy}
           />
-          <CredentialField
+          <fieldset className="auth-method" disabled={busy}>
+            <Text asChild weight="medium" size="2"><legend>Authentication</legend></Text>
+            <Flex gap="4">
+              <Flex asChild align="center" gap="2"><label>
+                <Radio name="auth" value="password" checked={method === "password"} onChange={() => setMethod("password")} />
+                <Text size="2">Password</Text>
+              </label></Flex>
+              <Flex asChild align="center" gap="2"><label>
+                <Radio name="auth" value="key" checked={method === "key"} onChange={() => setMethod("key")} />
+                <Text size="2">SSH key pair</Text>
+              </label></Flex>
+            </Flex>
+          </fieldset>
+          {method === "password" ? <CredentialField
             name="password"
             label="Password"
             icon={<KeyRound size={17} />}
@@ -219,7 +249,14 @@ function App() {
                 {show ? <EyeOff size={18} /> : <Eye size={18} />}
               </IconButton>
             </TextField.Slot>
-          </CredentialField>
+          </CredentialField> : <>
+            <Box>
+              <Text as="label" htmlFor="privateKey" size="2" weight="medium" mb="2" style={{ display: "block" }}>Private key file</Text>
+              <input className="key-file" id="privateKey" name="privateKey" type="file" required disabled={busy} />
+              <Text as="div" size="1" color="gray" mt="2">Choose your private OpenSSH or PEM key, not the .pub file.</Text>
+            </Box>
+            <CredentialField name="passphrase" label="Key passphrase (optional)" icon={<KeyRound size={17} />} type="password" required={false} autoComplete="off" readOnly={busy} />
+          </>}
           {(setupError || error) && (
             <Text role="alert" color="red" size="2">
               {setupError || error}
@@ -236,7 +273,7 @@ function App() {
           <Flex align="center" justify="center" gap="2" asChild>
             <Text size="2" color="gray">
               <LockKeyhole size={14} />
-              WebSSH3 doesn’t save passwords
+              WebSSH3 doesn’t save credentials
             </Text>
           </Flex>
         </Flex>
