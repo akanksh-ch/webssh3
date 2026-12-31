@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="#demo">Demo</a> &nbsp; · &nbsp;
+  <a href="#terminal-themes">Themes</a> &nbsp; · &nbsp;
   <a href="#on-a-phone">On a phone</a> &nbsp; · &nbsp;
   <a href="#quick-start">Quick start</a> &nbsp; · &nbsp;
   <a href="#hosting-guides">Hosting guides</a>
@@ -21,11 +22,27 @@ This recording uses a temporary SSH server on loopback. Its test shell runs `una
 
 You set the address and pin its host key when you deploy. Users sign in with their SSH username and password. The gateway checks the host key before it sends the password to the server.
 
+## Terminal themes
+
+Open **Session** in the top-right corner and choose a color palette. The terminal updates immediately, including text already on screen. Your browser remembers the selection for future sessions on this site. Choose **WebSSH3** to restore the original colors.
+
+![Terminal colors in Dracula, Catppuccin Mocha, Solarized Dark, Gruvbox Dark, Tokyo Night and WebSSH3](docs/themes.png)
+
+| Theme | Palette |
+| --- | --- |
+| [Dracula](https://github.com/dracula/dracula-theme) | Purple background with pink and green accents |
+| [Catppuccin Mocha](https://github.com/catppuccin/catppuccin) | Muted pastels on dark blue |
+| [Solarized Dark](https://github.com/altercation/solarized) | Deep teal with low-contrast text |
+| [Gruvbox Dark](https://github.com/morhetz/gruvbox) | Warm gray with cream and gold |
+| [Tokyo Night](https://github.com/folke/tokyonight.nvim) | Midnight blue with cyan and violet |
+
+The palette sets the foreground, background, cursor, selection and 16 ANSI colors. Programs that specify their own RGB colors keep those colors.
+
 ## On a phone
 
-| Sign in | Run a command | Adjust text size |
+| Sign in | Run a command | Choose a theme |
 | :---: | :---: | :---: |
-| ![Mobile sign-in form](docs/login.png) | ![Terminal with shortcut keys](docs/terminal.png) | ![Session menu with text size slider](docs/menu.png) |
+| ![Mobile sign-in form](docs/login.png) | ![Terminal with shortcut keys](docs/terminal.png) | ![Session menu with theme swatches and text size slider](docs/menu.png) |
 
 Tap the terminal to bring up the keyboard. The shortcut row puts <kbd>Esc</kbd>, <kbd>Tab</kbd>, <kbd>Ctrl C</kbd> and the arrow keys within reach. Open the top-right menu to check the connection, adjust the text size between 12 and 24 px or disconnect. Close the menu to return to the same shell.
 

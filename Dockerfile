@@ -4,7 +4,7 @@ COPY package*.json ./
 RUN --mount=type=secret,id=npm_ca \
     if [ -f /run/secrets/npm_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/npm_ca; fi && \
     npm ci --no-audit
-COPY index.html main.jsx style.css ./
+COPY index.html main.jsx themes.js style.css ./
 COPY public public
 RUN npm run build && npm prune --omit=dev --offline --no-audit
 

@@ -104,3 +104,38 @@ nav .rt-Button {
     max-width: 62vw;
   }
 }
+.themes {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+.themes legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+.themes label {
+  min-height: 40px;
+  cursor: pointer;
+  border-radius: var(--radius-2);
+  padding: 0 6px;
+}
+.themes label:hover,
+.themes label:has(:checked) {
+  background: var(--gray-a3);
+}
+.samples {
+  padding: 6px;
+  border-radius: var(--radius-2);
+  box-shadow: 0 0 0 1px var(--gray-a5);
+}
+.samples i {
+  width: 9px;
+  height: 12px;
+  border-radius: 2px;
+}
+@media (max-width: 370px) {
+  .samples i {
+    width: 5px;
+  }
+}

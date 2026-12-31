@@ -2,6 +2,7 @@
 !package*.json
 !index.html
 !main.jsx
+!themes.js
 !style.css
 !server.mjs
 !public/

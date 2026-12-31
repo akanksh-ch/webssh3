@@ -28,11 +28,13 @@ import {
   TextField,
   Dialog,
   Slider,
+  Radio,
   Badge,
   Separator,
 } from "@radix-ui/themes";
 import "@radix-ui/themes/styles.css";
 import "./style.css";
+import { themes } from "./themes.js";
 
 function Brand() {
   return (
@@ -205,16 +207,30 @@ function App() {
 function Shell({ ws, name, host, port, queue }) {
   const el = useRef(),
     terminal = useRef();
+  const [theme, setTheme] = useState(() => {
+    try {
+      const saved = localStorage.getItem("webssh3.theme");
+      if (Object.hasOwn(themes, saved)) return saved;
+    } catch {
+      /* Storage may be disabled. */
+    }
+    return "WebSSH3";
+  });
+  function chooseTheme(next) {
+    terminal.current.options.theme = themes[next];
+    setTheme(next);
+    try {
+      localStorage.setItem("webssh3.theme", next);
+    } catch {
+      /* Keep the session preference. */
+    }
+  }
   const [size, setSize] = useState(innerWidth < 600 ? 14 : 16);
   useEffect(() => {
     const term = (terminal.current = new Terminal({
       fontSize: size,
       cursorBlink: true,
-      theme: {
-        background: "#17171c",
-        foreground: "#fff3dd",
-        cursor: "#ff9657",
-      },
+      theme: themes[theme],
     }));
     const fit = new FitAddon();
     terminal.current.fit = () => fit.fit();
@@ -246,7 +262,7 @@ function Shell({ ws, name, host, port, queue }) {
     };
   }, [ws]);
   return (
-    <section>
+    <section style={{ backgroundColor: themes[theme].background }}>
       <header>
         <Brand />
         <Code color="gray" variant="ghost" truncate>
@@ -285,7 +301,43 @@ function Shell({ ws, name, host, port, queue }) {
             <Dialog.Description size="2" color="gray" className="address">
               {name}@{host}:{port}
             </Dialog.Description>
-            <Separator size="4" my="5" />
+            <Separator size="4" my="4" />
+            <fieldset className="themes">
+              <Text asChild weight="medium" size="2">
+                <legend>Terminal theme</legend>
+              </Text>
+              {Object.entries(themes).map(([label, colors]) => (
+                <Flex asChild align="center" gap="2" key={label}>
+                  <label>
+                    <Radio
+                      name="theme"
+                      value={label}
+                      checked={theme === label}
+                      onChange={() => chooseTheme(label)}
+                    />
+                    <Text size="2">{label}</Text>
+                    <Flex
+                      ml="auto"
+                      gap="1"
+                      aria-hidden="true"
+                      className="samples"
+                      style={{ background: colors.background }}
+                    >
+                      {[
+                        "red",
+                        "yellow",
+                        "green",
+                        "cyan",
+                        "blue",
+                        "magenta",
+                      ].map((key) => (
+                        <i key={key} style={{ background: colors[key] }} />
+                      ))}
+                    </Flex>
+                  </label>
+                </Flex>
+              ))}
+            </fieldset>
             <Flex justify="between" align="center" mb="3">
               <Text size="2" weight="medium">
                 Text size
