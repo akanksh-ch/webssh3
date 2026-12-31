@@ -22,11 +22,16 @@ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256
 
 Copy the field that starts with `SHA256:`. If the server negotiates another key type, verify that key instead.
 
+## Check the deployment
+
+Open `/config` on your gateway. Check the host, port and browser origin. If the response includes an `error`, fix the named setting and recreate the container or restart the service. The endpoint reports configuration only. Sign in to check connectivity and host key verification.
+
 ## Troubleshooting
 
 | Symptom | What to check |
 | --- | --- |
 | The login page says "Server not configured". | Check `SSH_HOST` in the environment file. Recreate the container or restart the Bun service after edits. |
+| Connect is disabled with an origin error. | Use the exact address in `ORIGIN`. For example, `localhost` and `127.0.0.1` are different origins. |
 | The page loads but `/ssh` returns 403. | Compare `ORIGIN` with the browser origin. The gateway also rejects connections when all 32 slots are in use. |
 | SSH fails before login. | Check the address and port, then verify the host key on the server console. Investigate unexpected key changes before updating the pin. |
 | The Quadlet service fails to start. | Run `journalctl --user -u webssh3.service -n 50` and check that you built the image as the same user. |

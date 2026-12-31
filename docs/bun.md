@@ -8,7 +8,7 @@ bun test
 bun run build
 ```
 
-The tests use a temporary SSH server on loopback. They check Unicode terminal output and verify that a host key mismatch stops password transmission. You can run them without SSH credentials.
+The tests use a temporary SSH server on loopback. They cover password retries, host key checks, PTY resizing, Unicode, parallel sessions, browser origins and configuration errors. You can run them without SSH credentials.
 
 The build checks the browser and server TypeScript projects separately, then runs Vite under Bun. Run `bun run typecheck` to check types without building the frontend.
 

@@ -24,10 +24,18 @@ export function createGateway(
   env: Record<string, string | undefined> = Bun.env,
   hostname = "0.0.0.0",
 ) {
-  const host = env.SSH_HOST || null;
+  const host = env.SSH_HOST || "";
   const port = Number(env.SSH_PORT || 22);
   const pin = env.SSH_FINGERPRINT?.replace(/=$/, "");
   const origin = env.ORIGIN || "http://localhost:" + (env.PORT || 8080);
+  function configurationError() {
+    if (!host) return "Set SSH_HOST to your SSH server.";
+    if (!Number.isInteger(port) || port < 1 || port > 65535)
+      return "Set SSH_PORT to a number between 1 and 65535.";
+    if (!pin || !/^SHA256:[A-Za-z0-9+/]{43}$/.test(pin))
+      return "Set SSH_FINGERPRINT to the server's SHA256 host key fingerprint.";
+  }
+  const error = configurationError();
   return Bun.serve({
     hostname,
     port: Number(env.PORT || 8080),
@@ -42,7 +50,8 @@ export function createGateway(
         if (server.upgrade(req, { data: {} })) return;
         return new Response(null, { status: 400, headers });
       }
-      if (path === "/config") return Response.json({ host, port }, { headers });
+      if (path === "/config")
+        return Response.json({ host, port, origin, error }, { headers });
       const file = path === "/" ? "/index.html" : path;
       if (/^\/(assets\/)?[\w.-]+\.(html|css|js|woff2|txt|webp)$/.test(file)) {
         const asset = Bun.file(import.meta.dir + "/dist" + file);
@@ -98,8 +107,7 @@ export function createGateway(
           return;
         }
         if (ws.data.ssh) return ws.terminate();
-        if (!host || !pin)
-          return fail(ws, "SSH host or fingerprint is missing.");
+        if (error) return fail(ws, error);
         if (typeof data !== "string") return fail(ws, "Invalid credentials.");
         try {
           const { username, password } = JSON.parse(data);

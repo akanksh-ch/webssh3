@@ -60,7 +60,12 @@ function Brand() {
   );
 }
 
-type Config = { host: string | null; port: number };
+type Config = {
+  host: string;
+  port: number;
+  origin: string;
+  error?: string;
+};
 type Session = { ws: WebSocket; name: string; queue: Uint8Array[] };
 type ThemeName = keyof typeof themes;
 
@@ -109,14 +114,23 @@ function App() {
     [show, setShow] = useState(false),
     [session, setSession] = useState<Session | null>(null);
   useEffect(() => {
-    fetch("/config")
-      .then((r) => r.json())
+    fetch("/config", { signal: AbortSignal.timeout(10000) })
+      .then((r) => {
+        if (!r.ok) throw new Error();
+        return r.json();
+      })
       .then(setConfig)
       .catch(() => setError("Gateway unavailable. Reload to retry."));
   }, []);
   const host = config?.host;
+  const setupError =
+    config?.error ??
+    (config && config.origin !== location.origin
+      ? "This address does not match ORIGIN. Check the gateway configuration."
+      : undefined);
   function connect(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy || setupError || !host) return;
     const username = e.currentTarget.elements.namedItem(
       "username",
     ) as HTMLInputElement;
@@ -206,12 +220,16 @@ function App() {
               </IconButton>
             </TextField.Slot>
           </CredentialField>
-          {error && (
+          {(setupError || error) && (
             <Text role="alert" color="red" size="2">
-              {error}
+              {setupError || error}
             </Text>
           )}
-          <Button size="3" className="connect" disabled={busy || !host}>
+          <Button
+            size="3"
+            className="connect"
+            disabled={busy || !host || !!setupError}
+          >
             {busy ? "Connecting…" : "Connect"}
             <ArrowRight size={18} />
           </Button>
@@ -274,7 +292,14 @@ function Shell({ ws, name, host, port, queue }: Session & Config) {
       .catch(() => console.warn("Using the default terminal font."));
     term.onResize(({ cols, rows }) => ws.send(JSON.stringify({ cols, rows })));
     const encoder = new TextEncoder();
-    term.onData((data) => ws.send(encoder.encode(data)));
+    term.onData((data) => {
+      // A paste can exceed the gateway's per-message limit, even for one line.
+      const bytes = encoder.encode(data);
+      const chunk = 64 * 1024;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        ws.send(bytes.subarray(i, i + chunk));
+      }
+    });
     queue.forEach((data) => term.write(data));
     queue.length = 0;
     ws.onmessage = ({ data }) => {

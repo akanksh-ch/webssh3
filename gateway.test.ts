@@ -13,12 +13,13 @@ const cleanup: Array<() => void> = [];
 afterEach(() => {
   for (const close of cleanup.splice(0).reverse()) close();
 });
-async function connect(mismatch: boolean) {
+async function fixture(mismatch = false) {
   const key = ssh2.utils.generateKeyPairSync("ed25519");
   const parsed = ssh2.utils.parseKey(key.public);
   if (parsed instanceof Error) throw parsed;
   const digest = createHash("sha256").update(parsed.getPublicSSH());
   const passwords: string[] = [];
+  const resized = Promise.withResolvers<number[]>();
   const ssh = new ssh2.Server({ hostKeys: [key.private] }, (client) => {
     client.on("error", () => {}); // The host-key rejection ends the handshake.
     client.on("authentication", (ctx) => {
@@ -31,6 +32,9 @@ async function connect(mismatch: boolean) {
     client.on("ready", () =>
       client.on("session", (accept) => {
         const session = accept();
+        session.on("window-change", (_accept, _reject, { cols, rows }) =>
+          resized.resolve([cols, rows]),
+        );
         session.on("pty", (allow) => allow());
         session.on("shell", (allow) => {
           const channel = allow();
@@ -56,19 +60,27 @@ async function connect(mismatch: boolean) {
     host,
   );
   cleanup.push(() => gateway.stop(true));
-  const ws = new WebSocket("ws://" + host + ":" + gateway.port + "/ssh", {
-    headers: { Origin: origin },
-  });
-  ws.binaryType = "arraybuffer";
-  cleanup.push(() => ws.close());
-  await once(ws, "open");
-  ws.send(JSON.stringify({ username: "tester", password: "test-only" }));
-  const [event] = await once(ws, "message");
-  return { ws, passwords, status: JSON.parse(event.data) };
+  return async function connect(password = "test-only") {
+    const ws = new WebSocket("ws://" + host + ":" + gateway.port + "/ssh", {
+      headers: { Origin: origin },
+    });
+    ws.binaryType = "arraybuffer";
+    cleanup.push(() => ws.close());
+    await once(ws, "open");
+    ws.send(JSON.stringify({ username: "tester", password }));
+    const [event] = await once(ws, "message");
+    return {
+      ws,
+      passwords,
+      resized: resized.promise,
+      status: JSON.parse(event.data),
+    };
+  };
 }
 
 test("pinned host opens a PTY and echoes terminal bytes", async () => {
-  const { ws, status } = await connect(false);
+  const connect = await fixture();
+  const { ws, status } = await connect();
   assert.equal(status.ready, true);
   const bytes = Buffer.from("hello 🌍\r");
   ws.send(bytes);
@@ -76,7 +88,59 @@ test("pinned host opens a PTY and echoes terminal bytes", async () => {
   assert.deepEqual(Buffer.from(echo.data), bytes);
 });
 test("host key mismatch blocks password transmission", async () => {
-  const { passwords, status } = await connect(true);
+  const connect = await fixture(true);
+  const { passwords, status } = await connect();
   assert.ok(status.error);
   assert.deepEqual(passwords, []);
+});
+
+test("wrong password returns a useful login error", async () => {
+  const connect = await fixture();
+  const { status } = await connect("incorrect");
+  assert.equal(status.error, "Invalid username or password.");
+  assert.equal((await connect()).status.ready, true);
+});
+test("PTY resize keeps columns and rows in order", async () => {
+  const connect = await fixture();
+  const { ws, resized } = await connect();
+  ws.send(JSON.stringify({ cols: 101, rows: 37 }));
+  assert.deepEqual(await resized, [101, 37]);
+});
+test("concurrent shells keep terminal output separate", async () => {
+  const connect = await fixture();
+  await Promise.all(
+    Array.from({ length: 8 }, async (_, n) => {
+      const { ws } = await connect();
+      const text = "session " + n;
+      ws.send(Buffer.from(text));
+      const [echo] = await once(ws, "message");
+      assert.equal(Buffer.from(echo.data).toString(), text);
+    }),
+  );
+});
+test("gateway rejects a different browser origin", async () => {
+  const server = createGateway({ PORT: "0", ORIGIN: origin }, host);
+  cleanup.push(() => server.stop(true));
+  const res = await fetch(new URL("/ssh", server.url), {
+    headers: { Origin: "https://wrong.invalid" },
+  });
+  assert.equal(res.status, 403);
+});
+test("bad configuration is visible before sign-in", async () => {
+  for (const [env, setting] of [
+    [{}, "SSH_HOST"],
+    [{ SSH_HOST: host, SSH_PORT: "65536" }, "SSH_PORT"],
+    [
+      { SSH_HOST: host, SSH_FINGERPRINT: "SHA256:replace_me" },
+      "SSH_FINGERPRINT",
+    ],
+  ] as const) {
+    const server = createGateway({ PORT: "0", ...env }, host);
+    cleanup.push(() => server.stop(true));
+    const response = await fetch(new URL("/config", server.url));
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    const config = (await response.json()) as { error: string };
+    assert.match(config.error, new RegExp(setting));
+    assert(!JSON.stringify(config).includes("replace_me"));
+  }
 });
