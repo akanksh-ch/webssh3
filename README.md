@@ -5,17 +5,19 @@
 <p align="center">
   <a href="#demo">Demo</a> &nbsp; · &nbsp;
   <a href="#on-a-phone">On a phone</a> &nbsp; · &nbsp;
-  <a href="#deploy-with-rootless-podman">Deploy with Podman</a> &nbsp; · &nbsp;
-  <a href="#troubleshooting">Troubleshooting</a>
+  <a href="#quick-start">Quick start</a> &nbsp; · &nbsp;
+  <a href="#hosting-guides">Hosting guides</a>
 </p>
+
+WebSSH3 is a self-hosted SSH client built with React and xterm.js. Your browser connects to the Node.js gateway over a WebSocket. The gateway opens an SSH session on one configured server.
 
 ## Demo
 
 ![WebSSH3 signs in, runs uname and uptime, then opens the session menu to adjust text size](docs/demo.gif)
 
-This recording uses a temporary SSH server on loopback. Its test shell runs `uname -sr` and `uptime -p`. You can run the [integration tests](#local-development) without an SSH account.
+This recording uses a temporary SSH server on loopback. Its test shell runs `uname -sr` and `uptime -p`. You can run the [integration tests](docs/node.md) without an SSH account.
 
-WebSSH3 connects to **one server**. You set the address and pin its host key when you deploy. Users sign in with their SSH username and password. The gateway checks the host key before it sends the password to the server.
+You set the address and pin its host key when you deploy. Users sign in with their SSH username and password. The gateway checks the host key before it sends the password to the server.
 
 ## On a phone
 
@@ -27,94 +29,39 @@ Tap the terminal to bring up the keyboard. The shortcut row puts <kbd>Esc</kbd>,
 
 Refreshing the page ends the SSH session. Start `tmux` on the server if you want to resume work after a disconnect.
 
-## Deploy with rootless Podman
+## Quick start
 
-You'll need Podman 5 with Quadlet, a systemd user session and a reachable SSH server that accepts passwords. WebSSH3 doesn't support private key login or multifactor authentication.
-
-> [!IMPORTANT]
-> The Node.js gateway receives your password in memory and can read terminal traffic. Run it on a machine you trust. Keep access on a private network or VPN. Use HTTPS, rate-limit WebSocket upgrades at the proxy and keep message bodies out of logs.
-
-### 1. Verify the server key
-
-On the SSH server's trusted console, print the fingerprint of the host key it offers. For Ed25519, run this command.
-
-```sh
-ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256
-```
-
-Copy the field that starts with `SHA256:`. If the server negotiates another key type, verify that key instead.
-
-### 2. Configure the gateway
-
-On the Podman host, run these commands as the user who will run WebSSH3.
+You'll need Git, Docker and an SSH server that accepts password logins.
 
 ```sh
 git clone https://github.com/akanksh-ch/webssh3.git
 cd webssh3
-mkdir -p ~/.config
+cp .env.example .env
 ```
 
-Create `~/.config/webssh3.env` and replace the example values. Leave passwords out of this file.
-
-```ini
-SSH_HOST=server.example.net
-SSH_PORT=22
-SSH_FINGERPRINT=SHA256:replace_me
-ORIGIN=https://terminal.example.net
-```
-
-Use a host the container can reach. Inside the container, `localhost` refers to the container itself. Set `ORIGIN` to the browser's exact scheme, hostname and port. Omit the path and trailing slash.
-
-### 3. Start the service
+Edit `.env`. Set `SSH_HOST`, check `SSH_PORT` and paste the [verified server fingerprint](docs/configuration.md#verify-the-host-key) into `SSH_FINGERPRINT`. Keep the default origin for local use.
 
 ```sh
-podman build -t localhost/webssh3:latest .
-install -Dm644 webssh3.container ~/.config/containers/systemd/webssh3.container
-systemctl --user daemon-reload
-systemctl --user restart webssh3.service
-systemctl --user status webssh3.service
-curl -fsS http://127.0.0.1:8080/config
+docker build -t webssh3:local .
+docker run --rm --name webssh3 --env-file .env -p 127.0.0.1:8080:8080 webssh3:local
 ```
 
-The last command should print your SSH host and port. It checks the gateway. Sign in to test the SSH connection.
+Open [localhost:8080](http://localhost:8080) on the same computer. Sign in with your SSH credentials. Press Ctrl+C in the Docker window to stop WebSSH3.
 
-The [Quadlet](webssh3.container) publishes port 8080 on loopback. To start the service at boot before you log in, run `loginctl enable-linger "$USER"` if your system permits it.
+Prefer Compose? With the same `.env`, run `docker compose up -d --build` instead of the two Docker commands above.
 
-### 4. Serve the terminal over HTTPS
+> [!IMPORTANT]
+> The gateway handles passwords and terminal traffic. Host it on a machine you trust. For access from another device, use [HTTPS over a private network or VPN](docs/https.md).
 
-Use a reverse proxy that supports WebSockets. For Caddy on the same host, add this block to your Caddyfile with the domain you used for `ORIGIN`.
+## Hosting guides
 
-```caddyfile
-terminal.example.net {
-    reverse_proxy 127.0.0.1:8080
-}
-```
-
-Reload Caddy and open your HTTPS address. The React page runs xterm.js in the browser. The browser opens a secure WebSocket to `/ssh`, and the gateway opens an SSH session on the configured server.
-
-## Troubleshooting
-
-| Symptom | What to check |
+| Where you want to run WebSSH3 | Guide |
 | --- | --- |
-| The login page says "Server not configured". | Check `SSH_HOST` in the environment file. Restart the service after edits. |
-| The page loads but `/ssh` returns 403. | Compare `ORIGIN` with the browser origin. The gateway also rejects connections when all 32 slots are in use. |
-| SSH fails before login. | Check the address and port, then verify the host key on the server console. Investigate unexpected key changes before updating the pin. |
-| The service fails to start. | Run `journalctl --user -u webssh3.service -n 50` and check that you built the image as the same user. |
+| Linux server with Docker Engine | [Docker CLI](docs/docker.md) |
+| macOS or Windows with Docker Desktop | [Docker Desktop](docs/desktop.md) |
+| A Docker Compose stack | [Compose](docs/compose.md) |
+| Linux with a systemd user service | [Rootless Podman and Quadlet](docs/quadlet.md) |
+| A machine with Node.js 24 | [Run without containers](docs/node.md) |
+| Behind Caddy or Nginx | [HTTPS and remote access](docs/https.md) |
 
-## Local development
-
-Use Node.js 24. The tests start a temporary SSH server, check that the terminal echoes Unicode and verify that a host key mismatch stops password transmission.
-
-```sh
-npm ci
-npm test
-npm run build
-```
-
-The standalone server listens on all interfaces. For local testing on an isolated machine, load the environment file and override the browser origin.
-
-```sh
-ORIGIN=http://localhost:8080 node --env-file="$HOME/.config/webssh3.env" server.mjs
-```
-
-Open [localhost:8080](http://localhost:8080). The [login form](main.jsx) follows [web.dev's sign-in guidance](https://web.dev/articles/sign-in-form-best-practices) for labels, autocomplete and password visibility.
+[Configuration reference](docs/configuration.md) · [Troubleshooting](docs/configuration.md#troubleshooting)
