@@ -24,9 +24,9 @@ You set the address and pin its host key when you deploy. Users sign in with the
 
 ## Terminal themes
 
-Open **Session** in the top-right corner and choose a color palette. The terminal updates immediately, including text already on screen. Your browser remembers the selection for future sessions on this site. Choose **WebSSH3** to restore the original colors.
+Open **Session** in the top-right corner and choose a color palette. The terminal updates immediately, including text already on screen. Your browser remembers the selection for future sessions on this site. **Dracula** is the default.
 
-![Terminal colors in Dracula, Catppuccin Mocha, Solarized Dark, Gruvbox Dark, Tokyo Night and WebSSH3](docs/themes.png)
+![Terminal colors in Dracula, Catppuccin Mocha, Solarized Dark, Gruvbox Dark and Tokyo Night](docs/themes.png)
 
 | Theme | Palette |
 | --- | --- |

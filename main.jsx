@@ -214,7 +214,7 @@ function Shell({ ws, name, host, port, queue }) {
     } catch {
       /* Storage may be disabled. */
     }
-    return "WebSSH3";
+    return "Dracula";
   });
   function chooseTheme(next) {
     terminal.current.options.theme = themes[next];

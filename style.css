@@ -47,7 +47,6 @@ section {
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  background: #17171c;
 }
 header {
   display: grid;
