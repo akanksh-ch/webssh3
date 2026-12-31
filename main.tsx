@@ -67,7 +67,12 @@ type Config = {
   error?: string;
 };
 type Session = { ws: WebSocket; name: string; queue: Uint8Array[] };
+type Credentials =
+  | { username: string; password: string }
+  | { username: string; privateKey: string; passphrase: string };
 type ThemeName = keyof typeof themes;
+const authMethods = { password: "Password", key: "SSH key pair" } as const;
+type AuthMethod = keyof typeof authMethods;
 
 function CredentialField({
   name,
@@ -112,7 +117,7 @@ function App() {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [show, setShow] = useState(false),
-    [method, setMethod] = useState<"password" | "key">("password"),
+    [method, setMethod] = useState<AuthMethod>("password"),
     [session, setSession] = useState<Session | null>(null);
   useEffect(() => {
     fetch("/config", { signal: AbortSignal.timeout(10000) })
@@ -137,18 +142,24 @@ function App() {
     const name = String(data.get("username") ?? "");
     setBusy(true);
     setError("");
-    let credentials: { username: string; password?: string; privateKey?: string; passphrase?: string } | undefined;
+    let credentials: Credentials | undefined;
     try {
       if (method === "key") {
         const file = data.get("privateKey");
         if (!(file instanceof File) || !file.size || file.size > 64 * 1024)
           throw new Error("Select an SSH private key (up to 64 KB).");
-        credentials = { username: name, privateKey: await file.text(), passphrase: String(data.get("passphrase") ?? "") };
+        credentials = {
+          username: name,
+          privateKey: await file.text(),
+          passphrase: String(data.get("passphrase") ?? ""),
+        };
       } else {
         credentials = { username: name, password: String(data.get("password") ?? "") };
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not read the private key.");
+      setError(
+        err instanceof Error ? err.message : "Could not read the private key.",
+      );
       setBusy(false);
       return;
     }
@@ -218,45 +229,82 @@ function App() {
             readOnly={busy}
           />
           <fieldset className="auth-method" disabled={busy}>
-            <Text asChild weight="medium" size="2"><legend>Authentication</legend></Text>
+            <Text asChild weight="medium" size="2">
+              <legend>Authentication</legend>
+            </Text>
             <Flex gap="4">
-              <Flex asChild align="center" gap="2"><label>
-                <Radio name="auth" value="password" checked={method === "password"} onChange={() => setMethod("password")} />
-                <Text size="2">Password</Text>
-              </label></Flex>
-              <Flex asChild align="center" gap="2"><label>
-                <Radio name="auth" value="key" checked={method === "key"} onChange={() => setMethod("key")} />
-                <Text size="2">SSH key pair</Text>
-              </label></Flex>
+              {(Object.keys(authMethods) as AuthMethod[]).map((value) => (
+                <Flex asChild align="center" gap="2" key={value}>
+                  <label>
+                    <Radio
+                      name="auth"
+                      value={value}
+                      checked={method === value}
+                      onChange={() => setMethod(value)}
+                    />
+                    <Text size="2">{authMethods[value]}</Text>
+                  </label>
+                </Flex>
+              ))}
             </Flex>
           </fieldset>
-          {method === "password" ? <CredentialField
-            name="password"
-            label="Password"
-            icon={<KeyRound size={17} />}
-            type={show ? "text" : "password"}
-            autoComplete="current-password"
-            readOnly={busy}
-          >
-            <TextField.Slot side="right">
-              <IconButton
-                type="button"
-                variant="ghost"
-                color="gray"
-                aria-label={show ? "Hide password" : "Show password"}
-                onClick={() => setShow(!show)}
-              >
-                {show ? <EyeOff size={18} /> : <Eye size={18} />}
-              </IconButton>
-            </TextField.Slot>
-          </CredentialField> : <>
-            <Box>
-              <Text as="label" htmlFor="privateKey" size="2" weight="medium" mb="2" style={{ display: "block" }}>Private key file</Text>
-              <input className="key-file" id="privateKey" name="privateKey" type="file" required disabled={busy} />
-              <Text as="div" size="1" color="gray" mt="2">Choose your private OpenSSH or PEM key, not the .pub file.</Text>
-            </Box>
-            <CredentialField name="passphrase" label="Key passphrase (optional)" icon={<KeyRound size={17} />} type="password" required={false} autoComplete="off" readOnly={busy} />
-          </>}
+          {method === "password" ? (
+            <CredentialField
+              name="password"
+              label="Password"
+              icon={<KeyRound size={17} />}
+              type={show ? "text" : "password"}
+              autoComplete="current-password"
+              readOnly={busy}
+            >
+              <TextField.Slot side="right">
+                <IconButton
+                  type="button"
+                  variant="ghost"
+                  color="gray"
+                  aria-label={show ? "Hide password" : "Show password"}
+                  onClick={() => setShow(!show)}
+                >
+                  {show ? <EyeOff size={18} /> : <Eye size={18} />}
+                </IconButton>
+              </TextField.Slot>
+            </CredentialField>
+          ) : (
+            <>
+              <Box>
+                <Text
+                  as="label"
+                  htmlFor="privateKey"
+                  size="2"
+                  weight="medium"
+                  mb="2"
+                  style={{ display: "block" }}
+                >
+                  Private key file
+                </Text>
+                <input
+                  className="key-file"
+                  id="privateKey"
+                  name="privateKey"
+                  type="file"
+                  required
+                  disabled={busy}
+                />
+                <Text as="div" size="1" color="gray" mt="2">
+                  Choose your private OpenSSH or PEM key, not the .pub file.
+                </Text>
+              </Box>
+              <CredentialField
+                name="passphrase"
+                label="Key passphrase (optional)"
+                icon={<KeyRound size={17} />}
+                type="password"
+                required={false}
+                autoComplete="off"
+                readOnly={busy}
+              />
+            </>
+          )}
           {(setupError || error) && (
             <Text role="alert" color="red" size="2">
               {setupError || error}

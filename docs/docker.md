@@ -1,10 +1,10 @@
 # Docker Engine on Linux
 
-Clone the repository and run the commands in its root directory. Docker builds the frontend and installs the Bun runtime. Use Git and Docker Engine 23 or newer with BuildKit enabled.
+Use Git and Docker Engine 23 or newer with BuildKit.
 
-## Start a persistent container
+## Start
 
-Copy `.env.example` to `.env` and [configure the SSH server](configuration.md). For access beyond this computer, configure [an HTTPS proxy](https.md) and set the browser origin before starting the container.
+Copy `.env.example` to `.env` and [configure the SSH server](configuration.md). For remote access, [set up HTTPS](https.md) and set `ORIGIN` before starting.
 
 ```sh
 docker build -t webssh3:local .
@@ -13,23 +13,30 @@ docker run -d --name webssh3 --restart unless-stopped \
 curl -fsS http://127.0.0.1:8080/config
 ```
 
-The response shows the configured host and port. Open the browser address in `ORIGIN` and sign in to check SSH access.
+Check the host and port in the response. Open `ORIGIN` and sign in to test SSH.
 
-## Reach the Docker host
+## SSH on the Docker host
 
-For a separate server, use a DNS name or IP address that the container can reach. If SSH runs on the Docker host itself, set `SSH_HOST=host.docker.internal` and add `--add-host=host.docker.internal:host-gateway` before the image name in the run command. The SSH daemon must accept connections from the Docker bridge. A daemon bound only to host loopback won't accept them.
+Set `SSH_HOST=host.docker.internal` and add `--add-host=host.docker.internal:host-gateway` before the image name in the run command. The SSH daemon must accept connections from the Docker bridge.
 
-To use another browser port, change the mapping to `127.0.0.1:9090:8080` and set `ORIGIN=http://localhost:9090`. Leave the internal port at 8080.
+For a separate SSH server, use a DNS name or IP address the container can reach.
+
+To use port 9090, change the mapping to `127.0.0.1:9090:8080` and set `ORIGIN=http://localhost:9090`.
 
 ## Update or stop
 
-Check activity with `docker logs --tail 50 webssh3`. Run `docker stop webssh3` to stop it and `docker start webssh3` to resume service.
+Use `docker logs --tail 50 webssh3` to check logs. Use `docker stop webssh3` and `docker start webssh3` to stop and start.
 
-After a source update, rebuild the image. To apply a new image or changed environment file, stop and remove the old container with `docker stop webssh3` and `docker rm webssh3`. Repeat the run command. This ends active sessions.
+After changing the source, rebuild the image. To apply a new image or environment file, stop and remove the container, then repeat the run command. This ends active sessions.
+
+```sh
+docker stop webssh3
+docker rm webssh3
+```
 
 ## Builds behind a TLS inspection proxy
 
-If Bun reports a certificate trust error, ask your network administrator for the trusted CA bundle in PEM format. Pass its path to Docker BuildKit for the install step. Docker omits the certificate file from the runtime image.
+If Bun reports a certificate trust error, obtain the trusted PEM CA bundle from your network administrator. Pass it as a BuildKit secret. It is not copied into the runtime image.
 
 ```sh
 docker build --secret id=bun_ca,src=/path/to/trusted-ca.pem -t webssh3:local .

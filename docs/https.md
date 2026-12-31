@@ -1,15 +1,15 @@
 # HTTPS and remote access
 
-For phones and other computers, use a hostname that resolves to your proxy on your private network or VPN. On a phone, `localhost` points to the phone.
+Use a hostname that resolves to your proxy on a private network or VPN. On a phone, `localhost` means the phone itself.
 
 > [!IMPORTANT]
-> The Bun gateway receives your password or private SSH key and optional passphrase in memory and can read terminal traffic. Run it on a machine you trust. Keep access on a private network or VPN. Use HTTPS, rate-limit WebSocket upgrades at the proxy and keep message bodies out of logs.
+> The gateway handles private keys, passwords, passphrases, and terminal traffic. Use a trusted machine, HTTPS, and a private network or VPN. Rate-limit WebSocket upgrades and keep message bodies out of logs.
 
 Set `ORIGIN=https://terminal.example.net` with your own domain, then recreate the container or restart the service with the updated settings. The examples below assume the proxy runs on the host and WebSSH3 publishes to `127.0.0.1:8080`. Serve WebSSH3 at the root of its own hostname.
 
 ## Caddy
 
-Use a reverse proxy that supports WebSockets. For Caddy on the same host, add this block to your Caddyfile with the domain you used for `ORIGIN`.
+For Caddy on the same host, add a block for the domain in `ORIGIN`:
 
 ```caddyfile
 terminal.example.net {
@@ -17,7 +17,7 @@ terminal.example.net {
 }
 ```
 
-Reload Caddy and open your HTTPS address. The React page runs xterm.js in the browser. The browser opens a secure WebSocket to `/ssh`, and the gateway opens an SSH session on the configured server.
+Reload Caddy. The browser uses a secure WebSocket at `/ssh`. The gateway connects to the configured SSH server.
 
 ## Nginx
 

@@ -1,8 +1,8 @@
 # Rootless Podman with Quadlet
 
-Use this setup on Linux with Podman 5 and a systemd user session. Run the commands as the account that will own the container. Podman builds the same [Dockerfile](../Dockerfile) as Docker.
+Use Podman 5 on Linux with a systemd user session. Run these commands as the container owner.
 
-Start in the repository root. [Configure `.env`](configuration.md) and set `ORIGIN` to your browser address. If you're connecting from another device, set up [HTTPS](https.md).
+[Configure `.env`](configuration.md) in the repository root. For remote access, [use HTTPS](https.md).
 
 ```sh
 install -Dm600 .env ~/.config/webssh3.env
@@ -14,11 +14,11 @@ systemctl --user status webssh3.service
 curl -fsS http://127.0.0.1:8080/config
 ```
 
-The last command should print your SSH host and port. It checks the gateway. Sign in to test the SSH connection.
+The [Quadlet](../webssh3.container) publishes port 8080 on loopback. Check the host and port in the response, then sign in to test SSH.
 
-The [Quadlet](../webssh3.container) publishes port 8080 on loopback. To start the service at boot before you log in, run `loginctl enable-linger "$USER"` if your system permits it.
+For startup before login, run `loginctl enable-linger "$USER"` if your system permits it.
 
-After a configuration change, repeat the environment file installation and restart the service. After a source update, rebuild the image and restart the service. If you change the Quadlet, reinstall it and run `systemctl --user daemon-reload` before restarting.
+After changing `.env`, reinstall the environment file and restart. After changing the source, rebuild the image and restart. After changing the Quadlet, reinstall it, reload systemd, and restart.
 
 ```sh
 journalctl --user -u webssh3.service -n 50

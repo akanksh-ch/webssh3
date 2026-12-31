@@ -89,12 +89,17 @@ nav .rt-Button {
     padding: var(--space-3);
   }
   aside {
-    height: clamp(120px, 26dvh, 260px);
+    height: clamp(120px, 20dvh, 200px);
+    padding: 16px;
     background-position: center 43%;
   }
   form {
     margin: auto;
     width: min(93%, 380px);
+    padding: var(--space-4) 0;
+  }
+  form > .rt-Flex {
+    gap: var(--space-4);
   }
   header .brand span {
     display: none;
@@ -103,13 +108,18 @@ nav .rt-Button {
     max-width: 62vw;
   }
 }
-.themes {
-  margin: 0 0 var(--space-4);
+.themes,
+.auth-method {
+  margin: 0;
   padding: 0;
-  border: none;
+  border: 0;
   min-width: 0;
 }
-.themes legend {
+.themes {
+  margin-bottom: var(--space-4);
+}
+.themes legend,
+.auth-method legend {
   padding: 0;
   margin-bottom: var(--space-2);
 }
@@ -151,13 +161,6 @@ nav .rt-Button {
   }
 }
 
-.auth-method {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-width: 0;
-}
-.auth-method legend { margin-bottom: var(--space-2); }
 .auth-method label { cursor: pointer; }
 .key-file {
   width: 100%;
@@ -181,8 +184,3 @@ nav .rt-Button {
   cursor: pointer;
 }
 .key-file:focus-visible { outline: 2px solid var(--accent-8); }
-@media (max-width: 720px) and (min-height: 651px) {
-  aside { height: clamp(120px, 20dvh, 200px); padding: 16px; }
-  form { padding: var(--space-4) 0; }
-  form > .rt-Flex { gap: var(--space-4); }
-}

@@ -1,4 +1,10 @@
-import { Client, utils, type ClientChannel } from "ssh2";
+import {
+  Client,
+  utils,
+  type ClientChannel,
+  type PasswordAuthMethod,
+  type PublicKeyAuthMethod,
+} from "ssh2";
 import type { ServerWebSocket } from "bun";
 
 type Session = {
@@ -113,25 +119,38 @@ export function createGateway(
           const { username, password, privateKey, passphrase } = JSON.parse(data);
           if (typeof username !== "string" || !username || username.length > 256)
             return fail(ws, "Invalid credentials.");
-          const usingKey = privateKey !== undefined;
-          if (usingKey) {
-            if (password !== undefined || typeof privateKey !== "string" || !privateKey || Buffer.byteLength(privateKey) > 64 * 1024 ||
-              (passphrase !== undefined && (typeof passphrase !== "string" || passphrase.length > 4096)))
-              return fail(ws, "Invalid credentials.");
-            const parsed = utils.parseKey(privateKey, passphrase || undefined);
-            if (parsed instanceof Error || Array.isArray(parsed) || !parsed.isPrivateKey())
+          let auth: PasswordAuthMethod | PublicKeyAuthMethod;
+          if (privateKey === undefined) {
+            if (
+              typeof password !== "string" ||
+              !password ||
+              password.length > 4096 ||
+              passphrase !== undefined
+            ) return fail(ws, "Invalid credentials.");
+            auth = { type: "password", username, password };
+          } else {
+            if (
+              password !== undefined ||
+              typeof privateKey !== "string" ||
+              !privateKey ||
+              Buffer.byteLength(privateKey) > 64 * 1024 ||
+              (passphrase !== undefined &&
+                (typeof passphrase !== "string" || passphrase.length > 4096))
+            ) return fail(ws, "Invalid credentials.");
+            const key = utils.parseKey(privateKey, passphrase || undefined);
+            if (key instanceof Error || Array.isArray(key) || !key.isPrivateKey())
               return fail(ws, "Invalid private key or passphrase.");
-          } else if (typeof password !== "string" || !password || password.length > 4096 || passphrase !== undefined) {
-            return fail(ws, "Invalid credentials.");
+            auth = { type: "publickey", username, key };
           }
+
           const ssh = (ws.data.ssh = new Client());
+          const authError = auth.type === "publickey"
+            ? "SSH key authentication failed."
+            : "Invalid username or password.";
           ssh.on("error", (err) =>
-            fail(
-              ws,
-              err.level === "client-authentication"
-                ? (usingKey ? "SSH key authentication failed." : "Invalid username or password.")
-                : "SSH connection failed. Check the server and host key.",
-            ),
+            fail(ws, err.level === "client-authentication"
+              ? authError
+              : "SSH connection failed. Check the server and host key."),
           );
           ssh.on("close", () => ws.close());
           ssh.on("ready", () =>
@@ -149,8 +168,8 @@ export function createGateway(
             host,
             port,
             username,
-            ...(usingKey ? { privateKey, passphrase: passphrase || undefined } : { password }),
-            authHandler: [usingKey ? "publickey" : "password"],
+            ...(auth.type === "password" ? { password: auth.password } : {}),
+            authHandler: [auth],
             readyTimeout: 15000,
             keepaliveInterval: 15000,
             hostVerifier: (key: Buffer) =>

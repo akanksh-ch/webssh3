@@ -1,6 +1,6 @@
 # Run with Bun
 
-Install [Bun](https://bun.sh/docs/installation) 1.5.0, the version pinned in this repository. Run the following commands in the repository root.
+Install [Bun 1.5.0](https://bun.sh/docs/installation). In the repository root:
 
 ```sh
 bun install --frozen-lockfile
@@ -8,18 +8,18 @@ bun test
 bun run build
 ```
 
-The tests use a temporary SSH server on loopback. They cover password retries, key authentication (including encrypted keys and invalid keys), host key checks, PTY resizing, Unicode, parallel sessions, browser origins and configuration errors. You can run them without SSH credentials.
-
-The build checks the browser and server TypeScript projects separately, then runs Vite under Bun. Run `bun run typecheck` to check types without building the frontend.
+Tests run against a temporary SSH server. No SSH account is required. The build checks both TypeScript projects and bundles the frontend. For type checks alone, run `bun run typecheck`.
 
 ## Start the gateway
 
-Copy `.env.example` to `.env` and [configure the SSH server](configuration.md). Bun reads the file automatically. The gateway listens on all interfaces, so restrict inbound traffic before starting it.
+Copy `.env.example` to `.env` and [configure the SSH server](configuration.md). Bun loads the file automatically.
+
+The gateway listens on all interfaces. Restrict access before starting it.
 
 ```sh
 bun run start
 ```
 
-Open the address you set in `ORIGIN`. The default is `http://localhost:8080`. Use [HTTPS](https.md) for remote access.
+Open the address in `ORIGIN`. The default is [localhost:8080](http://localhost:8080). For remote access, [use HTTPS](https.md).
 
-Press Ctrl+C to stop. Rebuild after frontend edits. Restart the gateway after changing `server.ts` or `.env`.
+Press Ctrl+C to stop. Rebuild after frontend changes. Restart after changes to `server.ts` or `.env`.

@@ -1,10 +1,10 @@
 # Docker Compose
 
-The included [compose.yaml](../compose.yaml) builds the local Dockerfile. It runs WebSSH3 as a non-root user with a read-only filesystem and drops all Linux capabilities. Docker restarts the service unless you stop it.
+Use Docker Compose v2. The supplied [compose.yaml](../compose.yaml) builds a non-root container with a read-only filesystem and no Linux capabilities.
 
-## Start the stack
+## Start
 
-In the repository root, copy `.env.example` to `.env` and [configure your server](configuration.md). Use Docker Compose v2.
+Copy `.env.example` to `.env` and [configure the SSH server](configuration.md).
 
 ```sh
 docker compose config --quiet
@@ -13,11 +13,13 @@ docker compose ps
 docker compose logs --tail 50 webssh3
 ```
 
-To use a different local port, add `WEBSSH3_PORT=9090` to `.env` and change `ORIGIN` to `http://localhost:9090` before starting Compose. The container still listens on port 8080.
+Open [localhost:8080](http://localhost:8080). For other devices, [use HTTPS](https.md).
 
-With the default port, visit [localhost:8080](http://localhost:8080) on the Docker host. For other devices, use [a reverse proxy](https.md).
+To change the browser port, set `WEBSSH3_PORT=9090` and `ORIGIN=http://localhost:9090` in `.env`. Keep the container port at 8080.
 
-If SSH runs on the same Linux host as Docker Engine, set `SSH_HOST=host.docker.internal` and save this as `compose.override.yaml` beside `compose.yaml`.
+## SSH on the Docker host
+
+Set `SSH_HOST=host.docker.internal`. On Linux, add a `compose.override.yaml` file:
 
 ```yaml
 services:
@@ -26,10 +28,10 @@ services:
       - "host.docker.internal:host-gateway"
 ```
 
-Docker Desktop already provides that hostname.
+Docker Desktop provides the hostname without this override. The SSH daemon must accept connections from the container.
 
-## Apply changes
+## Update or stop
 
-Run `docker compose up -d --build` after changing the source. Run `docker compose up -d --force-recreate` after editing `.env`. Replacing the container ends active sessions.
+After source changes, run `docker compose up -d --build`. After environment changes, run `docker compose up -d --force-recreate`. Both end active sessions if the container is replaced.
 
-Run `docker compose down` to remove the service and its network. The local image and configuration file remain on disk.
+Run `docker compose down` to remove the service and its network. The image and configuration remain.
