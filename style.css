@@ -18,7 +18,7 @@ aside {
   padding: clamp(26px, 4vw, 76px);
 }
 strong,
-span,
+form span,
 button,
 footer,
 nav,
@@ -80,7 +80,7 @@ label {
   font-weight: 600;
   margin: 22px 0 8px;
 }
-span {
+form span {
   height: 54px;
   border-radius: 11px;
   background: white;
@@ -90,11 +90,11 @@ span {
   color: #77746f;
   font-weight: 400;
 }
-span:has(output) {
+form span:has(output) {
   background: #f0eee8;
   border-color: transparent;
 }
-span:focus-within {
+form span:focus-within {
   outline: 2px solid #e97537;
 }
 svg {
@@ -128,7 +128,7 @@ button {
   min-width: 44px;
   font: inherit;
 }
-span button {
+form span button {
   margin-right: -10px;
 }
 .connect {
@@ -255,7 +255,7 @@ dialog input {
   label {
     margin-top: 16px;
   }
-  span {
+  form span {
     height: 48px;
   }
   .connect {
