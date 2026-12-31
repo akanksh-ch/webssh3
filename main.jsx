@@ -166,6 +166,16 @@ function Shell({ ws, name, host, port, queue }) {
     terminal.current.fit = () => fit.fit();
     term.loadAddon(fit);
     term.open(el.current);
+    // Measure the terminal grid again after the web font replaces the fallback.
+    const family = '"JetBrainsMono Nerd Font Mono"';
+    document.fonts
+      .load(size + "px " + family)
+      .then(() => {
+        if (!el.current) return;
+        term.options.fontFamily = family + ", monospace";
+        fit.fit();
+      })
+      .catch(() => console.warn("Using the default terminal font."));
     term.onResize(({ cols, rows }) => ws.send(JSON.stringify({ cols, rows })));
     term.onData((data) => ws.send(new TextEncoder().encode(data)));
     queue.forEach((data) => term.write(data));

@@ -11,6 +11,8 @@
 
 WebSSH3 is a self-hosted SSH client built with React and xterm.js. Your browser connects to the Node.js gateway over a WebSocket. The gateway opens an SSH session on one configured server.
 
+The terminal uses [JetBrains Mono Nerd Font Mono](https://github.com/ryanoasis/nerd-fonts/releases/tag/v3.5.1) for text and shell prompt icons. WebSSH3 serves the [bundled font](public/JetBrainsMono-OFL.txt) locally, so you can use it without installing fonts on your device.
+
 ## Demo
 
 ![WebSSH3 signs in, runs uname and uptime, then opens the session menu to adjust text size](docs/demo.gif)

@@ -9,6 +9,8 @@ const types = {
   ".html": "text/html",
   ".css": "text/css",
   ".js": "text/javascript",
+  ".woff2": "font/woff2",
+  ".txt": "text/plain",
   ".webp": "image/webp",
 };
 
