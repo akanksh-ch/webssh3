@@ -9,7 +9,7 @@
   <a href="#hosting-guides">Hosting guides</a>
 </p>
 
-WebSSH3 is a self-hosted SSH client built with React and xterm.js. Your browser connects to the Node.js gateway over a WebSocket. The gateway opens an SSH session on one configured server.
+WebSSH3 is a self-hosted SSH client for a single server. The React interface uses [Radix Themes](https://www.radix-ui.com/themes) for the sign-in form, session controls and mobile shortcut keys. [xterm.js](https://xtermjs.org/) runs in your browser and connects to the Node.js gateway over a WebSocket.
 
 The terminal uses [JetBrains Mono Nerd Font Mono](https://github.com/ryanoasis/nerd-fonts/releases/tag/v3.5.1) for text and shell prompt icons. WebSSH3 serves the [bundled font](public/JetBrainsMono-OFL.txt) locally, so you can use it without installing fonts on your device.
 
@@ -27,7 +27,7 @@ You set the address and pin its host key when you deploy. Users sign in with the
 | :---: | :---: | :---: |
 | ![Mobile sign-in form](docs/login.png) | ![Terminal with shortcut keys](docs/terminal.png) | ![Session menu with text size slider](docs/menu.png) |
 
-Tap the terminal to bring up the keyboard. The shortcut row puts <kbd>Esc</kbd>, <kbd>Tab</kbd>, <kbd>Ctrl C</kbd> and the arrow keys within reach. Open the top-right menu to check the connection, resize the text or disconnect.
+Tap the terminal to bring up the keyboard. The shortcut row puts <kbd>Esc</kbd>, <kbd>Tab</kbd>, <kbd>Ctrl C</kbd> and the arrow keys within reach. Open the top-right menu to check the connection, adjust the text size between 12 and 24 px or disconnect. Close the menu to return to the same shell.
 
 Refreshing the page ends the SSH session. Start `tmux` on the server if you want to resume work after a disconnect.
 
