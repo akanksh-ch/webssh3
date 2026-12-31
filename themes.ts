@@ -15,13 +15,13 @@ const keys = [
 ];
 
 function palette(
-  background,
-  foreground,
-  cursor,
-  selectionBackground,
-  normal,
-  bright,
-) {
+  background: string,
+  foreground: string,
+  cursor: string,
+  selectionBackground: string,
+  normal: string,
+  bright: string,
+): Record<string, string> {
   const colors = (normal + " " + bright).split(" ");
   return {
     background,

@@ -1,17 +1,15 @@
-FROM docker.io/library/node:24-bookworm-slim AS build
+FROM docker.io/oven/bun:1.5.0-slim AS build
 WORKDIR /app
-COPY package*.json ./
-RUN --mount=type=secret,id=npm_ca \
-    if [ -f /run/secrets/npm_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/npm_ca; fi && \
-    npm ci --include=dev --no-audit
 COPY . .
-RUN npm run build && npm prune --omit=dev --offline --no-audit
+RUN --mount=type=secret,id=bun_ca \
+    if [ -f /run/secrets/bun_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/bun_ca; fi && \
+    bun install --frozen-lockfile && bun run build && \
+    mkdir /runtime && cp package.json bun.lock server.ts /runtime/ && \
+    mv dist /runtime/ && cd /runtime && bun install --production --frozen-lockfile
 
-FROM docker.io/library/node:24-bookworm-slim
+FROM docker.io/oven/bun:1.5.0-slim
 WORKDIR /app
-COPY --from=build /app/node_modules node_modules
-COPY --from=build --chown=node:node /app/dist dist
-COPY --chmod=644 server.mjs .
-USER node
+COPY --from=build --chown=bun:bun /runtime/ ./
+USER bun
 EXPOSE 8080
-CMD ["node","server.mjs"]
+CMD ["bun","server.ts"]

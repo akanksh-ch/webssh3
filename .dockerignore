@@ -1,9 +1,12 @@
 *
-!package*.json
+!package.json
+!bun.lock
+!tsconfig*.json
 !index.html
-!main.jsx
-!themes.js
+!main.tsx
+!themes.ts
 !style.css
-!server.mjs
+!server.ts
+!gateway.test.ts
 !public/
 !public/**

@@ -10,7 +10,7 @@
   <a href="#hosting-guides">Hosting guides</a>
 </p>
 
-WebSSH3 is a self-hosted SSH client for a single server. The React interface uses [Radix Themes](https://www.radix-ui.com/themes) for the sign-in form, session controls and mobile shortcut keys. [xterm.js](https://xtermjs.org/) runs in your browser and connects to the Node.js gateway over a WebSocket.
+WebSSH3 is a self-hosted SSH client for a single server. It uses TypeScript on both sides of the connection. The React interface uses [Radix Themes](https://www.radix-ui.com/themes) for the sign-in form, session controls and mobile shortcut keys. [xterm.js](https://xtermjs.org/) runs in your browser and connects to the Bun gateway over a WebSocket.
 
 The terminal uses [JetBrains Mono Nerd Font Mono](https://github.com/ryanoasis/nerd-fonts/releases/tag/v3.5.1) for text and shell prompt icons. WebSSH3 serves the [bundled font](public/JetBrainsMono-OFL.txt) locally, so you can use it without installing fonts on your device.
 
@@ -18,7 +18,7 @@ The terminal uses [JetBrains Mono Nerd Font Mono](https://github.com/ryanoasis/n
 
 ![WebSSH3 signs in, runs uname and uptime, then opens the session menu to adjust text size](docs/demo.gif)
 
-This recording uses a temporary SSH server on loopback. Its test shell runs `uname -sr` and `uptime -p`. You can run the [integration tests](docs/node.md) without an SSH account.
+This recording uses a temporary SSH server on loopback. Its test shell runs `uname -sr` and `uptime -p`. You can run the [integration tests](docs/bun.md) without an SSH account.
 
 You set the address and pin its host key when you deploy. Users sign in with their SSH username and password. The gateway checks the host key before it sends the password to the server.
 
@@ -80,7 +80,7 @@ Prefer Compose? With the same `.env`, run `docker compose up -d --build` instead
 | macOS or Windows with Docker Desktop | [Docker Desktop](docs/desktop.md) |
 | A Docker Compose stack | [Compose](docs/compose.md) |
 | Linux with a systemd user service | [Rootless Podman and Quadlet](docs/quadlet.md) |
-| A machine with Node.js 24 | [Run without containers](docs/node.md) |
+| A machine with Bun 1.5 | [Run without containers](docs/bun.md) |
 | Behind Caddy or Nginx | [HTTPS and remote access](docs/https.md) |
 
 [Configuration reference](docs/configuration.md) · [Troubleshooting](docs/configuration.md#troubleshooting)

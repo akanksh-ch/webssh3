@@ -3,7 +3,7 @@
 For phones and other computers, use a hostname that resolves to your proxy on your private network or VPN. On a phone, `localhost` points to the phone.
 
 > [!IMPORTANT]
-> The Node.js gateway receives your password in memory and can read terminal traffic. Run it on a machine you trust. Keep access on a private network or VPN. Use HTTPS, rate-limit WebSocket upgrades at the proxy and keep message bodies out of logs.
+> The Bun gateway receives your password in memory and can read terminal traffic. Run it on a machine you trust. Keep access on a private network or VPN. Use HTTPS, rate-limit WebSocket upgrades at the proxy and keep message bodies out of logs.
 
 Set `ORIGIN=https://terminal.example.net` with your own domain, then recreate the container or restart the service with the updated settings. The examples below assume the proxy runs on the host and WebSSH3 publishes to `127.0.0.1:8080`. Serve WebSSH3 at the root of its own hostname.
 

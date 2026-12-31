@@ -1,6 +1,6 @@
 # Docker Engine on Linux
 
-Clone the repository and run the commands in its root directory. Docker builds the frontend and installs the Node.js runtime. Use Git and Docker Engine 23 or newer with BuildKit enabled.
+Clone the repository and run the commands in its root directory. Docker builds the frontend and installs the Bun runtime. Use Git and Docker Engine 23 or newer with BuildKit enabled.
 
 ## Start a persistent container
 
@@ -29,8 +29,8 @@ After a source update, rebuild the image. To apply a new image or changed enviro
 
 ## Builds behind a TLS inspection proxy
 
-If npm reports `SELF_SIGNED_CERT_IN_CHAIN`, ask your network administrator for the trusted CA bundle in PEM format. Pass its path to Docker BuildKit for the install step. Docker omits the certificate file from the runtime image.
+If Bun reports a certificate trust error, ask your network administrator for the trusted CA bundle in PEM format. Pass its path to Docker BuildKit for the install step. Docker omits the certificate file from the runtime image.
 
 ```sh
-docker build --secret id=npm_ca,src=/path/to/trusted-ca.pem -t webssh3:local .
+docker build --secret id=bun_ca,src=/path/to/trusted-ca.pem -t webssh3:local .
 ```

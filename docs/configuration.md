@@ -1,6 +1,6 @@
 # Configure WebSSH3
 
-Copy [the example](../.env.example) to `.env` in the repository root. Docker, Compose and Node.js can read this file. The Quadlet guide installs a copy under your home directory.
+Copy [the example](../.env.example) to `.env` in the repository root. Docker, Compose and Bun can read this file. The Quadlet guide installs a copy under your home directory.
 
 | Variable | Value |
 | --- | --- |
@@ -26,7 +26,7 @@ Copy the field that starts with `SHA256:`. If the server negotiates another key 
 
 | Symptom | What to check |
 | --- | --- |
-| The login page says "Server not configured". | Check `SSH_HOST` in the environment file. Recreate the container or restart the Node.js service after edits. |
+| The login page says "Server not configured". | Check `SSH_HOST` in the environment file. Recreate the container or restart the Bun service after edits. |
 | The page loads but `/ssh` returns 403. | Compare `ORIGIN` with the browser origin. The gateway also rejects connections when all 32 slots are in use. |
 | SSH fails before login. | Check the address and port, then verify the host key on the server console. Investigate unexpected key changes before updating the pin. |
 | The Quadlet service fails to start. | Run `journalctl --user -u webssh3.service -n 50` and check that you built the image as the same user. |

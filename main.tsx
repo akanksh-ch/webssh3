@@ -1,4 +1,11 @@
-import React, { useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type ComponentProps,
+  type SubmitEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { createRoot } from "react-dom/client";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
@@ -40,7 +47,7 @@ import "@radix-ui/themes/tokens/base.css";
 import "@radix-ui/themes/components.css";
 import "@radix-ui/themes/utilities.css";
 import "./style.css";
-import { themes } from "./themes.js";
+import { themes } from "./themes.ts";
 
 function Brand() {
   return (
@@ -53,7 +60,21 @@ function Brand() {
   );
 }
 
-function CredentialField({ name, label, icon, children, ...input }) {
+type Config = { host: string | null; port: number };
+type Session = { ws: WebSocket; name: string; queue: Uint8Array[] };
+type ThemeName = keyof typeof themes;
+
+function CredentialField({
+  name,
+  label,
+  icon,
+  children,
+  ...input
+}: ComponentProps<typeof TextField.Root> & {
+  name: string;
+  label: string;
+  icon: ReactNode;
+}) {
   return (
     <Box>
       <Text
@@ -62,7 +83,7 @@ function CredentialField({ name, label, icon, children, ...input }) {
         size="2"
         weight="medium"
         mb="2"
-        display="block"
+        style={{ display: "block" }}
       >
         {label}
       </Text>
@@ -82,11 +103,11 @@ function CredentialField({ name, label, icon, children, ...input }) {
 }
 
 function App() {
-  const [config, setConfig] = useState(),
+  const [config, setConfig] = useState<Config>(),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [show, setShow] = useState(false),
-    [session, setSession] = useState(null);
+    [session, setSession] = useState<Session | null>(null);
   useEffect(() => {
     fetch("/config")
       .then((r) => r.json())
@@ -94,15 +115,20 @@ function App() {
       .catch(() => setError("Gateway unavailable. Reload to retry."));
   }, []);
   const host = config?.host;
-  function connect(e) {
+  function connect(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    const { username, password } = e.currentTarget.elements;
+    const username = e.currentTarget.elements.namedItem(
+      "username",
+    ) as HTMLInputElement;
+    const password = e.currentTarget.elements.namedItem(
+      "password",
+    ) as HTMLInputElement;
     const name = username.value;
     const ws = new WebSocket("/ssh");
     ws.binaryType = "arraybuffer";
     setBusy(true);
     setError("");
-    const queue = [];
+    const queue: Uint8Array[] = [];
     let closeMessage = "Connection failed. Try again.";
     ws.onopen = () => {
       ws.onopen = null;
@@ -126,7 +152,7 @@ function App() {
       setError(closeMessage);
     };
   }
-  if (session) return <Shell {...session} {...config} />;
+  if (session && config) return <Shell {...session} {...config} />;
   return (
     <main>
       <aside>
@@ -201,22 +227,22 @@ function App() {
   );
 }
 
-const swatches = ["red", "yellow", "green", "cyan", "blue", "magenta"];
+const swatches = ["red", "yellow", "green", "cyan", "blue", "magenta"] as const;
 
-function Shell({ ws, name, host, port, queue }) {
-  const el = useRef(),
-    terminal = useRef();
-  const [theme, setTheme] = useState(() => {
+function Shell({ ws, name, host, port, queue }: Session & Config) {
+  const el = useRef<HTMLDivElement>(null),
+    terminal = useRef<Terminal | null>(null);
+  const [theme, setTheme] = useState<ThemeName>(() => {
     try {
       const saved = localStorage.getItem("webssh3.theme");
-      if (Object.hasOwn(themes, saved)) return saved;
+      if (saved && Object.hasOwn(themes, saved)) return saved as ThemeName;
     } catch {
       /* Storage may be disabled. */
     }
     return "Gruvbox Dark";
   });
-  function chooseTheme(next) {
-    terminal.current.options.theme = themes[next];
+  function chooseTheme(next: ThemeName) {
+    terminal.current!.options.theme = themes[next];
     setTheme(next);
     try {
       localStorage.setItem("webssh3.theme", next);
@@ -235,7 +261,7 @@ function Shell({ ws, name, host, port, queue }) {
     terminal.current = term;
 
     term.loadAddon(fit);
-    term.open(el.current);
+    term.open(el.current!);
     // Measure the terminal grid again after the web font replaces the fallback.
     const family = '"JetBrainsMono Nerd Font Mono"';
     document.fonts
@@ -255,7 +281,7 @@ function Shell({ ws, name, host, port, queue }) {
       if (data instanceof ArrayBuffer) term.write(new Uint8Array(data));
     };
     const observer = new ResizeObserver(() => fit.fit());
-    observer.observe(el.current);
+    observer.observe(el.current!);
     term.focus();
     return () => {
       observer.disconnect();
@@ -307,7 +333,7 @@ function Shell({ ws, name, host, port, queue }) {
               <Text asChild weight="medium" size="2">
                 <legend>Terminal theme</legend>
               </Text>
-              {Object.entries(themes).map(([label, colors]) => (
+              {(Object.keys(themes) as ThemeName[]).map((label) => (
                 <Flex asChild align="center" gap="2" key={label}>
                   <label>
                     <Radio
@@ -322,10 +348,13 @@ function Shell({ ws, name, host, port, queue }) {
                       gap="1"
                       aria-hidden="true"
                       className="samples"
-                      style={{ background: colors.background }}
+                      style={{ background: themes[label].background }}
                     >
                       {swatches.map((key) => (
-                        <i key={key} style={{ background: colors[key] }} />
+                        <i
+                          key={key}
+                          style={{ background: themes[label][key] }}
+                        />
                       ))}
                     </Flex>
                   </label>
@@ -345,7 +374,7 @@ function Shell({ ws, name, host, port, queue }) {
               value={[size]}
               onValueChange={([n]) => {
                 setSize(n);
-                terminal.current.options.fontSize = n;
+                terminal.current!.options.fontSize = n;
                 fit.fit();
               }}
             />
@@ -380,8 +409,8 @@ function Shell({ ws, name, host, port, queue }) {
             key={label}
             onPointerDown={(e) => e.preventDefault()}
             onClick={() => {
-              terminal.current.input(key);
-              terminal.current.focus();
+              terminal.current!.input(key);
+              terminal.current!.focus();
             }}
           >
             {label}
@@ -391,7 +420,7 @@ function Shell({ ws, name, host, port, queue }) {
     </section>
   );
 }
-createRoot(document.querySelector("#root")).render(
+createRoot(document.getElementById("root")!).render(
   <Theme
     appearance="dark"
     accentColor="orange"
